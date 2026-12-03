@@ -17,7 +17,7 @@
 <script src="https://rie4649.github.io/sekine-store/sekine-auth.js?v=1"></script>
 <script>
 /* ===== Firebase読み取り節約(通信の自動休止・再開) 2026-10 =====
-   ・画面が見えていない(別タブ・最小化・スマホのスリープ)状態が5分続いたら、リアルタイム監視を止めます
+   ・画面が見えていない(別タブ・最小化・スマホのスリープ)状態が30分続いたら、リアルタイム監視を止めます
      → 画面に戻ると自動で再開します
    ・夜間(19時〜翌6時)は、30分さわらなければ休止します(モニター出しっぱなし対策)
      → 画面をタップすると再開、朝6時には自動で再開します
@@ -26,7 +26,7 @@
   if(!window.firebase || !firebase.firestore) return;
   var NIGHT_FROM = 19;              // 夜間休止の開始(時)
   var NIGHT_TO   = 6;               // 夜間休止の終了(時)
-  var HIDDEN_WAIT = 5*60*1000;      // 見えなくなってから休止するまで(5分)
+  var HIDDEN_WAIT = 30*60*1000;      // 見えなくなってから休止するまで(30分・12/2: 5分だと戻るたびに全部を読み直して無料枠を使うので長くした)
   var NIGHT_IDLE  = 30*60*1000;     // 夜間、さわらずに休止するまで(30分)
 
   var subs = [], paused = false, reason = '', hiddenTimer = null, lastInput = Date.now(), overlay = null;
@@ -379,7 +379,7 @@
 
 <div class="appbar">
   <button class="appbar-btn" id="backBtn" style="visibility:hidden">← 戻る</button>
-  <div class="appbar-title">関根ストア <small style="font-size:11px;opacity:.6;font-weight:normal;">版 11/19-1</small></div>
+  <div class="appbar-title">関根ストア <small style="font-size:11px;opacity:.6;font-weight:normal;">版 12/2-1</small></div>
   <div style="display:flex;align-items:center;gap:6px;">
     <button class="appbar-btn" id="installBtn" style="display:none;background:var(--blue);color:#fff;border-radius:999px;padding:8px 14px;">📲 アプリを追加</button>
     <button class="appbar-btn" id="settingsBtn">⚙ 設定</button>
@@ -475,8 +475,12 @@
 <div id="settingsScreen" class="screen hidden">
   <div class="wrap">
     <div id="settingsBody">
-      <h1 style="font-size:24px;margin:24px 0 8px">設定 — アプリの管理 <small style="font-size:11px;opacity:.6;font-weight:normal;margin-left:6px;">版 11/19-1</small></h1>
+      <h1 style="font-size:24px;margin:24px 0 8px">設定 — アプリの管理 <small style="font-size:11px;opacity:.6;font-weight:normal;margin-left:6px;">版 12/2-1</small></h1>
       <p style="font-size:13px;color:#666;margin:0 0 16px;line-height:1.7">「非表示にする」を押したアプリは、関根ストアの一覧に出なくなります(アプリ本体とデータはそのまま)。非表示のアプリは、ここの「開く」から開けます。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;">
+        <a href="connections.html" style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;background:#fff;color:#14264A;font-weight:700;text-decoration:none;">🔗 つながりマップ<br><small style="font-weight:normal;color:#64748b;">どのアプリが、どのデータでつながっているか</small></a>
+        <a href="readstats.html" style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;background:#fff;color:#14264A;font-weight:700;text-decoration:none;">📊 読み取り回数しらべ<br><small style="font-weight:normal;color:#64748b;">無料枠（1日5万回）の使い方</small></a>
+      </div>
       <div id="manageList"></div>
 
       <div class="form-card">

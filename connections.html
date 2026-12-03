@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>つながりマップ</title>
+<style>
+  /* 版 12/2-1: 関根商店のアプリが、どのデータでつながっているかの地図 */
+  :root{ --navy:#14264A; --line:#dde3ec; --bg:#f4f6fa; --own:#0f766e; --use:#1d4ed8; --by:#b45309; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif; background:var(--bg); color:#1f2937; }
+  header{ background:var(--navy); color:#fff; padding:14px 16px; }
+  header h1{ margin:0; font-size:20px; } header small{ font-size:11px; opacity:.7; margin-left:6px; font-weight:normal; }
+  header p{ margin:4px 0 0; font-size:13px; opacity:.85; line-height:1.6; }
+  main{ max-width:1000px; margin:0 auto; padding:14px 16px 40px; }
+  .card{ background:#fff; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .card h2{ font-size:16px; margin:0 0 8px; color:var(--navy); }
+  .tips{ font-size:14px; line-height:1.9; margin:0; padding-left:1.2em; }
+  .apps{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+  .app{ border:2px solid var(--line); background:#fff; border-radius:10px; padding:10px; cursor:pointer; text-align:left; font-size:14px; font-weight:700; color:var(--navy); }
+  .app small{ display:block; font-weight:normal; color:#64748b; font-size:11px; margin-top:2px; }
+  .app.on{ border-color:var(--navy); background:#eef3fb; }
+  .app.uses{ border-color:#93c5fd; } .app.usedby{ border-color:#fcd34d; }
+  .app.center{ background:#ecfdf5; }
+  #detail h2{ font-size:18px; }
+  .sec{ margin-top:10px; } .sec b{ display:block; font-size:14px; margin-bottom:4px; }
+  .sec.own b{ color:var(--own); } .sec.use b{ color:var(--use); } .sec.by b{ color:var(--by); }
+  .chip{ display:inline-block; border:1px solid var(--line); border-radius:999px; padding:4px 10px; margin:0 6px 6px 0; font-size:13px; background:#f8fafc; }
+  .chip i{ font-style:normal; color:#64748b; font-size:11px; margin-left:4px; }
+  .legend{ font-size:12px; color:#64748b; margin-top:8px; }
+  .legend span{ display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin:0 3px 0 8px; }
+  .open{ display:inline-block; margin-top:8px; font-size:13px; }
+  table{ width:100%; border-collapse:collapse; font-size:13px; } td,th{ border-bottom:1px solid var(--line); padding:6px 4px; text-align:left; vertical-align:top; }
+  th{ color:var(--navy); background:#f1f5f9; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔗 つながりマップ <small>版 12/2-1</small></h1>
+  <p>アプリを押すと、そのアプリが「自分で入れているデータ」「ほかから読んでいるデータ」「このアプリのデータを使っているアプリ」が出ます。</p>
+</header>
+<main>
+  <div class="card">
+    <h2>💡 直したいときの考え方</h2>
+    <ul class="tips">
+      <li><b>車・取引先・契約・許可証の名前や番号</b>を変えたい → <b>関根マスタ</b>だけ直す（使っているアプリは自動で変わる）</li>
+      <li><b>記録</b>を入れたい → それぞれのアプリで入れる（ISO管理やトラック管理には自動で集まる）</li>
+      <li><b>見せ方・印刷</b>を変えたい → 見ているアプリを直す</li>
+      <li>アプリを直すときは、下の「このアプリのデータを使っているアプリ」も動くか確かめる</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>📱 アプリをえらぶ</h2>
+    <div class="apps" id="apps"></div>
+    <div class="legend"><span style="background:#93c5fd"></span>えらんだアプリが読んでいる先<span style="background:#fcd34d"></span>えらんだアプリのデータを使っている</div>
+  </div>
+  <div class="card" id="detail"><div style="color:#64748b;">上のアプリを押してください。</div></div>
+  <div class="card">
+    <h2>🗂 データの一覧（どこで入れて、どこで使っているか）</h2>
+    <div style="overflow-x:auto;"><table id="dataT"></table></div>
+    <div class="legend">関根商店のアプリのデータは、ほとんどが「関根ストア（sekine-store）」の同じデータベースに入っています。点検ラクラクの点検記録と単価管理は、別のデータベースです。</div>
+  </div>
+</main>
+<script>
+const A = {   // アプリ: [名前, 説明, アドレス]
+  master:["関根マスタ","車両・取引先・契約・許可証の元","https://rie4649.github.io/sekine-master/"],
+  gyomu:["業務管理","車両台帳・許可期限・資格","https://rie4649.github.io/sharyo-daicho/"],
+  tenken:["点検ラクラク","車両点検（QR）","https://rie4649.github.io/tenken-rakuraku/"],
+  tire:["タイヤ管理","タイヤ交換・点検","https://rie4649.github.io/sekine-tire/"],
+  truck:["トラック管理","置き場・車のカルテ・社内案内","https://rie4649.github.io/truck-kanri/"],
+  denwa:["電話依頼","電話依頼・回収カレンダー","https://rie4649.github.io/denwa-irai/"],
+  kikai:["機械作業","機械の予定（配車とつながる）","https://rie4649.github.io/kikai-sagyo/"],
+  haisha:["配車ボード","その日の配車","https://rie4649.github.io/haisha-board/"],
+  hiki:["引取先管理","引取先と契約","https://rie4649.github.io/hikitorisaki-kanri/"],
+  keiji:["社内掲示板","お知らせ・予定","https://rie4649.github.io/shanai-keijiban/"],
+  iso:["ISO管理","ISO14001の記録","https://rie4649.github.io/iso-kanri/"],
+  tanka:["単価管理","相場・単価と履歴（別のデータベース）","https://rie4649.github.io/tanka-kanri/"],
+  torihiki:["取引確認書","取引確認書","https://rie4649.github.io/torihiki01/"],
+  shinbun:["関根新聞","社内報のPDF","https://rie4649.github.io/sekine-shinbun/"],
+  store:["関根ストア","アプリの入口・共通の鍵","https://rie4649.github.io/sekine-store/"],
+  stack:["スタック（ロボット）","全部を読むだけ",""],
+  manifest:["マニフェスト","電子・紙（Googleスプレッドシート）",""]
+};
+/* データ: [名前, 入れるアプリ, [使うアプリ]] */
+const D = [
+  ["車両（master_vehicles）", "master", ["gyomu","tenken","tire","truck","denwa","kikai","haisha","hiki","iso","stack"]],
+  ["取引先（master_clients）", "master", ["tenken","denwa","kikai","haisha","hiki","stack"]],
+  ["契約（master_contracts）", "master", ["tenken","hiki","iso","stack"]],
+  ["会社名のよみ（master_company_yomi）", "master", ["tenken","denwa","kikai","hiki"]],
+  ["許可証（kyokaShoumei）", "master", ["gyomu","iso","stack"]],
+  ["車両台帳・保険・車体の形（vehicleLedger など）", "gyomu", ["master","iso","stack"]],
+  ["資格（qualifications）", "gyomu", ["iso","stack"]],
+  ["社員（employees）", "gyomu", ["master","tenken","denwa","kikai","haisha","hiki","stack"]],
+  ["点検記録（点検ラクラクのデータベース）", "tenken", ["iso","truck","stack"]],
+  ["タイヤ（tire_trucks・tire_records）", "tire", ["truck","stack"]],
+  ["置き場・写真（truck_parking など）", "truck", ["stack"]],
+  ["電話依頼（phoneRequests）", "denwa", ["kikai","haisha","hiki","iso","tenken","master","stack"]],
+  ["回収の予定（calendarEvents）", "denwa", ["kikai","haisha","master","stack"]],
+  ["機械の予定（kikaiTentatives）", "kikai", ["denwa","stack"]],
+  ["出荷・弁当・作業カレンダー（shukkaBoard など）", "denwa", ["kikai","haisha","stack"]],
+  ["配車（haishaBoard・taskBoard）", "haisha", ["stack"]],
+  ["引取の記録（pickupLogs・companies）", "hiki", ["stack"]],
+  ["掲示板（keijiban）", "keiji", ["denwa","kikai","tenken","stack"]],
+  ["会社のカレンダー（isoEvents）", "iso", ["keiji","denwa","kikai","gyomu","tire","truck","stack"]],
+  ["ISOの台帳・写真・数字（iso…）", "iso", ["truck","stack"]],
+  ["環境の手順書（envManuals）", "iso", ["tenken","truck"]],
+  ["単価（別のデータベース）", "tanka", []],
+  ["取引確認書（torihiki_customers）", "torihiki", []],
+  ["新聞のPDF（shinbun）", "shinbun", []],
+  ["アプリの一覧・読み取り回数", "store", ["stack"]],
+  ["マニフェストの記録", "manifest", ["iso","stack"]]
+];
+const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+let sel = null;
+function draw(){
+  const uses = sel ? new Set(D.filter(d => d[2].includes(sel)).map(d => d[1])) : new Set();
+  const by = sel ? new Set(D.filter(d => d[1] === sel).flatMap(d => d[2])) : new Set();
+  document.getElementById("apps").innerHTML = Object.entries(A).map(([k, [n, sub]]) =>
+    '<button class="app'+(k === sel ? ' on' : uses.has(k) ? ' uses' : by.has(k) ? ' usedby' : '')+(k === "master" ? ' center' : '')+'" onclick="pick(\''+k+'\')">'+esc(n)+'<small>'+esc(sub)+'</small></button>').join("");
+  if (!sel) return;
+  const [n, sub, url] = A[sel];
+  const own = D.filter(d => d[1] === sel), use = D.filter(d => d[2].includes(sel));
+  const chips = (list, f) => list.length ? list.map(f).join("") : '<span style="color:#94a3b8;font-size:13px;">なし</span>';
+  document.getElementById("detail").innerHTML = '<h2>'+esc(n)+'</h2><div style="font-size:13px;color:#64748b;">'+esc(sub)+'</div>'+
+    (url ? '<a class="open" href="'+url+'" target="_blank" rel="noopener">このアプリを開く ↗</a>' : '')+
+    '<div class="sec own"><b>✏️ このアプリで入れているデータ</b>'+chips(own, d => '<span class="chip">'+esc(d[0])+'</span>')+'</div>'+
+    '<div class="sec use"><b>📥 ほかのアプリから読んでいるデータ</b>'+chips(use, d => '<span class="chip">'+esc(d[0])+'<i>← '+esc(A[d[1]][0])+'</i></span>')+'</div>'+
+    '<div class="sec by"><b>📤 このアプリのデータを使っているアプリ</b>'+chips([...new Set(own.flatMap(d => d[2]))], k => '<span class="chip">'+esc(A[k][0])+'</span>')+
+    (own.some(d => d[2].length) ? '<div style="font-size:12px;color:#92400e;margin-top:2px;">このアプリを直したら、ここに出ているアプリも動くか確かめてください。</div>' : '')+'</div>';
+}
+function pick(k){ sel = sel === k ? null : k; draw(); if (sel) document.getElementById("detail").scrollIntoView({ behavior:"smooth", block:"start" }); }
+document.getElementById("dataT").innerHTML = '<tr><th>データ</th><th>入れるアプリ</th><th>使っているアプリ</th></tr>'+
+  D.map(d => '<tr><td>'+esc(d[0])+'</td><td><b>'+esc(A[d[1]][0])+'</b></td><td>'+esc(d[2].map(k => A[k][0]).join("・") || "このアプリだけ")+'</td></tr>').join("");
+draw();
+</script>
+</body>
+</html>
