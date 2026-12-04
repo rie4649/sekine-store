@@ -1,5 +1,5 @@
 /* =====================================================================
-   せきね ストア(Firestore)の鍵(版 11/24-2)
+   せきね ストア(Firestore)の鍵(版 12/4-1)
    11/24-2: 読み取り回数を数えて、1日1枚の記録(readStats/日付)にアプリ・コレクションごとに書く(5分ごと)
             見る画面: https://rie4649.github.io/sekine-store/readstats.html
    11/24-1: 自動で開き直すのは30分に1回まで(開き直しのたびに全部を読み直して、読み取り回数がふくらまないように)
@@ -156,10 +156,12 @@
       if (!P || !P.onSnapshot || P.onSnapshot.__cnt) return;
       var os = P.onSnapshot;
       P.onSnapshot = function(){
-        var self = this, args = Array.prototype.slice.call(arguments), first = true;
+        var self = this, args = Array.prototype.slice.call(arguments), first = true, sawCache = false;
         function count(snap){ try {
-          if (fromCache(snap)) return;
-          var n = isQuery ? (first ? (snap.size || 1) : snap.docChanges().length) : 1;
+          if (fromCache(snap)){ sawCache = true; return; }
+          // 版 12/4-1: 端末に残っていた分(キャッシュ)を先に出したときは、サーバーから来た「変わった分」だけを数える
+          var n = isQuery ? ((first && !sawCache) ? (snap.size || 1) : snap.docChanges().length) : 1;
+          if (!n){ first = false; return; }
           first = false;
           addRead(appOf(self), isQuery ? colOfQuery(self, snap) : (self.parent && self.parent.path), n);
         } catch(e){} }
@@ -195,6 +197,27 @@
   window.addEventListener("pagehide", flush);
 
   var F = fb.firestore;
+  /* ===== 版 12/4-1：開き直しを軽くする(試し：ISO管理のページだけ) =====
+     読んだデータを端末(IndexedDB)に残しておく。同じ画面を30分以内に開き直したときは、
+     Firestore は「変わった分」だけ送ってくるので、読み取り回数がへる。
+     困ったときは、そのパソコンで localStorage に sekineNoPersist=1 を入れると止まる */
+  (function(){
+    var on = /\/iso-kanri\//.test(location.pathname);
+    try { if (localStorage.getItem("sekineNoPersist") === "1") on = false; } catch(e){ on = false; }
+    var FP = F.Firestore && F.Firestore.prototype;
+    if (!on || !FP || typeof FP.enablePersistence !== "function") return;
+    var ep = FP.enablePersistence;
+    function ensure(inst){
+      if (!inst || inst.__sekP) return; inst.__sekP = 1;
+      try { var p = ep.call(inst); if (p && p.catch) p.catch(function(e){ console.info("端末に残す機能は使いません(" + (e && e.code) + ")"); }); }
+      catch(e){ console.info("端末に残す機能は使いません", e && e.message); }
+    }
+    ["collection", "doc", "batch", "collectionGroup", "runTransaction"].forEach(function(m){
+      var o = FP[m]; if (typeof o !== "function") return;
+      FP[m] = function(){ ensure(this); return o.apply(this, arguments); };
+    });
+    window.sekinePersist = true;
+  })();
   countLayer();
   wrapAsync(F.Query && F.Query.prototype, "get");
   wrapSnap(F.Query && F.Query.prototype);
@@ -229,6 +252,6 @@
   }
   setTimeout(warm, 0);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", warm);
-  window.sekineAuthVer = "版 11/24-2";
+  window.sekineAuthVer = "版 12/4-1";
   window.sekineAuthReady = function(){ var g = gateOf({}); return g ? g.p : Promise.resolve(); };
 })();
