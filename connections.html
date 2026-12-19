@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>つながりマップ</title>
 <style>
-  /* 版 12/2-1: 関根商店のアプリが、どのデータでつながっているかの地図 */
+  /* 版 12/2-1: 関根商店のアプリが、どのデータでつながっているかの地図
+     版 12/19-1: 社内掲示板はしまった。keijiban は電話依頼の「本日の指令」と誕生日の置き場所として使う */
   :root{ --navy:#14264A; --line:#dde3ec; --bg:#f4f6fa; --own:#0f766e; --use:#1d4ed8; --by:#b45309; }
   *{ box-sizing:border-box; }
   body{ margin:0; font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif; background:var(--bg); color:#1f2937; }
@@ -36,7 +37,7 @@
 </head>
 <body>
 <header>
-  <h1>🔗 つながりマップ <small>版 12/2-1</small></h1>
+  <h1>🔗 つながりマップ <small>版 12/19-1</small></h1>
   <p>アプリを押すと、そのアプリが「自分で入れているデータ」「ほかから読んでいるデータ」「このアプリのデータを使っているアプリ」が出ます。</p>
 </header>
 <main>
@@ -72,7 +73,6 @@ const A = {   // アプリ: [名前, 説明, アドレス]
   kikai:["機械作業","機械の予定（配車とつながる）","https://rie4649.github.io/kikai-sagyo/"],
   haisha:["配車ボード","その日の配車","https://rie4649.github.io/haisha-board/"],
   hiki:["引取先管理","引取先と契約","https://rie4649.github.io/hikitorisaki-kanri/"],
-  keiji:["社内掲示板","お知らせ・予定","https://rie4649.github.io/shanai-keijiban/"],
   iso:["ISO管理","ISO14001の記録","https://rie4649.github.io/iso-kanri/"],
   tanka:["単価管理","相場・単価と履歴（別のデータベース）","https://rie4649.github.io/tanka-kanri/"],
   torihiki:["取引確認書","取引確認書","https://rie4649.github.io/torihiki01/"],
@@ -100,8 +100,8 @@ const D = [
   ["出荷・弁当・作業カレンダー（shukkaBoard など）", "denwa", ["kikai","haisha","stack"]],
   ["配車（haishaBoard・taskBoard）", "haisha", ["stack"]],
   ["引取の記録（pickupLogs・companies）", "hiki", ["stack"]],
-  ["掲示板（keijiban）", "keiji", ["denwa","kikai","tenken","stack"]],
-  ["会社のカレンダー（isoEvents）", "iso", ["keiji","denwa","kikai","gyomu","tire","truck","stack"]],
+  ["本日の指令・誕生日（keijiban）", "denwa", ["tenken","master","kikai","stack"]],
+  ["会社のカレンダー（isoEvents）", "iso", ["denwa","kikai","gyomu","tire","truck","stack"]],
   ["ISOの台帳・写真・数字（iso…）", "iso", ["truck","stack"]],
   ["環境の手順書（envManuals）", "iso", ["tenken","truck"]],
   ["単価（別のデータベース）", "tanka", []],
