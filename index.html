@@ -379,7 +379,7 @@
 
 <div class="appbar">
   <button class="appbar-btn" id="backBtn" style="visibility:hidden">← 戻る</button>
-  <div class="appbar-title">関根ストア <small style="font-size:11px;opacity:.6;font-weight:normal;">版 12/2-1</small></div>
+  <div class="appbar-title">関根ストア <small style="font-size:11px;opacity:.6;font-weight:normal;">版 12/21-1</small></div>
   <div style="display:flex;align-items:center;gap:6px;">
     <button class="appbar-btn" id="installBtn" style="display:none;background:var(--blue);color:#fff;border-radius:999px;padding:8px 14px;">📲 アプリを追加</button>
     <button class="appbar-btn" id="settingsBtn">⚙ 設定</button>
@@ -646,7 +646,7 @@ const loadTimeoutId = setTimeout(()=>{
     loadStatusEl.textContent = "⚠️ データの読み込みに時間がかかっています。広告ブロッカーなどの拡張機能がFirebaseへの通信をブロックしていないか確認するか、シークレットウィンドウで開いてみてください。";
     loadStatusEl.style.color = "#B45309";
   }
-}, 6000);
+}, 15000);   /* 版 12/21-1：見えないログイン（最大8秒）を待つので、注意を出すまで15秒にした */
 
 appsCol.onSnapshot(snapshot=>{
   firstSnapshotReceived = true;
